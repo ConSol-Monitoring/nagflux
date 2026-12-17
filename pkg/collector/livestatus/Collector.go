@@ -39,7 +39,10 @@ const (
 const (
 	// Updateinterval on livestatus data for Icinga2.
 	intervalToCheckLivestatus = time.Duration(2) * time.Minute
-	QueryLivestatusVersion    = `GET status
+	// QueryLivestatusVersion and other queries below request "OutputFormat: csv" from livestatus.
+	// This is livestatus's unquoted, ';'-separated format, not RFC 4180 CSV.
+	// See connectToLivestatus for the parsing caveats and the field-count checks in the consumers.
+	QueryLivestatusVersion = `GET status
 Columns: livestatus_version
 OutputFormat: csv
 
@@ -234,6 +237,10 @@ func addTimestampToLivestatusQuery(query string) string {
 }
 
 func (live *Collector) handleQueryForNotifications(line []string) *NotificationData {
+	if len(line) == 0 {
+		live.log.Warn("Empty livestatus record in notifications query")
+		return nil
+	}
 	switch line[0] {
 	case "HOST NOTIFICATION":
 		if len(line) == 10 {
