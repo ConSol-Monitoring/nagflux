@@ -18,7 +18,14 @@ type Connector struct {
 	ConnectionType    string
 }
 
-// Queries livestatus and returns an list of list outer list are lines inner elements within the line.
+// Queries livestatus and returns a list of records (one slice per response line).
+//
+// Livestatus CSV is not RFC 4180 CSV:
+// naemon-livestatus separates fields with ';' and records with '\n', but writes values unescaped.
+// Values are not quoted, semicolons and newlines are not escaped, and bare double quotes may appear inside a value.
+// That is why this parser reads one line at a time and enables LazyQuotes.
+// It is intentionally lenient, not a general RFC CSV parser.
+// A value containing ';' or a newline can still split or merge fields; consumers must validate the field count they expect.
 func (connector *Connector) connectToLivestatus(query string, result chan []string, outerFinish chan bool) {
 	var conn net.Conn
 	switch connector.ConnectionType {
@@ -53,6 +60,8 @@ func (connector *Connector) connectToLivestatus(query string, result chan []stri
 		}
 		length = len(message)
 		if length > 0 {
+			// One response line is one livestatus record.
+			// LazyQuotes tolerates unescaped quotes in values, which naemon-livestatus may emit.
 			csvReader := csv.NewReader(strings.NewReader(string(message)))
 			csvReader.Comma = ';'
 			csvReader.LazyQuotes = true
@@ -61,6 +70,10 @@ func (connector *Connector) connectToLivestatus(query string, result chan []stri
 				connector.Log.Warn("Query failed while csv parsing:" + query)
 				connector.Log.Warn(string(message))
 				connector.Log.Warn(err)
+				// csv.Read returns a nil or partial record together with the error.
+				// Do not forward it: downstream code expects a complete livestatus row.
+
+				continue
 			}
 			result <- records
 		}
