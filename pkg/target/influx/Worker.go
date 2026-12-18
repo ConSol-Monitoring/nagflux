@@ -226,7 +226,8 @@ func (worker *Worker) sendData(rawData []byte, log bool) error {
 	}
 	req, err := http.NewRequest(http.MethodPost, worker.connection, bytes.NewBuffer(rawData))
 	if err != nil {
-		worker.log.Warn(err)
+		worker.log.Warnf("sendData request error: %s", helper.RedactURLCredentials(err.Error()))
+		return errorHTTPClient
 	}
 	req.Header.Set("User-Agent", "Nagflux")
 	if worker.version == "2.0" {
@@ -234,7 +235,7 @@ func (worker *Worker) sendData(rawData []byte, log bool) error {
 	}
 	resp, err := worker.httpClient.Do(req)
 	if err != nil {
-		worker.log.Warn(err)
+		worker.log.Warnf("sendData transport error: %s", helper.RedactURLCredentials(err.Error()))
 		return errorHTTPClient
 	}
 	defer resp.Body.Close()
