@@ -123,6 +123,10 @@ func (builder *CacheBuilder) createLivestatusCache() Cache {
 				select {
 				case hostService := <-hostServiceCsv:
 					builder.log.Debugf("hostService: %#v", hostService)
+					if len(hostService) == 0 {
+						builder.log.Warnf("host/service record with no fields: %#v", hostService)
+						break
+					}
 					for id := range strings.SplitSeq(hostService[0], ",") {
 						if len(hostService) == 2 {
 							builder.log.Debugf("adding host downtime: %#v", hostService)
