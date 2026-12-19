@@ -2,12 +2,20 @@ package helper
 
 import (
 	"bytes"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/ConSol-Monitoring/nagflux/pkg/logging"
 )
+
+var urlCredentialRegexp = regexp.MustCompile(`([?&](?:u|p|pass|password|token|auth|t)=)[^&"\s]*`)
+
+// RedactURLCredentials replaces values of secret query parameters with ***.
+func RedactURLCredentials(input string) string {
+	return urlCredentialRegexp.ReplaceAllString(input, "${1}***")
+}
 
 // IsStringANumber returns true if the given string can be casted to int or float.
 func IsStringANumber(input string) bool {

@@ -81,6 +81,33 @@ func TestIsStringANumber(t *testing.T) {
 	}
 }
 
+var RedactURLCredentialsData = []struct {
+	input    string
+	expected string
+}{
+	{
+		`Post "http://127.0.0.1:1/write?precision=ms&u=root&p=secret&db=nagflux": connection refused`,
+		`Post "http://127.0.0.1:1/write?precision=ms&u=***&p=***&db=nagflux": connection refused`,
+	},
+	{
+		`POST http://127.0.0.1:1/write?token=abc&auth=def&t=ghi&db=nagflux`,
+		`POST http://127.0.0.1:1/write?token=***&auth=***&t=***&db=nagflux`,
+	},
+	{
+		`Post "http://user:pass@127.0.0.1:1/write?db=nagflux": connection refused`,
+		`Post "http://user:pass@127.0.0.1:1/write?db=nagflux": connection refused`,
+	},
+}
+
+func TestRedactURLCredentials(t *testing.T) {
+	for _, data := range RedactURLCredentialsData {
+		actual := RedactURLCredentials(data.input)
+		if actual != data.expected {
+			t.Errorf("RedactURLCredentials(%s): expected:%s, actual:%s", data.input, data.expected, actual)
+		}
+	}
+}
+
 var VersionOrdinalData = []struct {
 	input    string
 	input2   string
