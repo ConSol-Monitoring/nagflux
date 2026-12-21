@@ -11,6 +11,8 @@ func SanitizeInfluxInput(input string) string {
 	if len(input) == 0 {
 		return input
 	}
+	input = strings.ReplaceAll(input, "\r", `\r`)
+	input = strings.ReplaceAll(input, "\n", `\n`)
 	if string(input[0]) == `"` && string(input[len(input)-1]) == `"` {
 		return input
 	}
